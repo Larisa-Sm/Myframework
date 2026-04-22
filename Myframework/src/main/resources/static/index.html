@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyFramework - Управление задачами</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-top: 0;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button.danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        button.warning {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .result {
+            background: #f5f5f5;
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 15px;
+            font-family: monospace;
+            font-size: 12px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .result.success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+
+        .result.error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+
+        .user-list {
+            margin-top: 10px;
+        }
+
+        .user-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .user-item:hover {
+            background: #e9ecef;
+        }
+
+        .user-item.selected {
+            background: #667eea;
+            color: white;
+        }
+
+        .task-item {
+            padding: 8px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .status-pending {
+            background: #ffc107;
+            color: #856404;
+        }
+
+        .status-done {
+            background: #28a745;
+            color: white;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+            background: #6c757d;
+            color: white;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #667eea;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🚀 MyFramework - Управление задачами</h1>
+
+    <div class="dashboard">
+        <!-- Левая колонка: Пользователи -->
+        <div class="card">
+            <h2>👥 Пользователи</h2>
+
+            <div class="form-group">
+                <label>➕ Создать пользователя</label>
+                <input type="text" id="userName" placeholder="Имя" style="margin-bottom: 10px;">
+                <input type="email" id="userEmail" placeholder="Email">
+                <button onclick="createUser()" style="margin-top: 10px; width: 100%;">Создать</button>
+            </div>
+
+            <div class="form-group">
+                <label>📋 Список пользователей</label>
+                <div id="userList" class="user-list">Загрузка...</div>
+            </div>
+
+            <div class="form-group">
+                <label>🗑️ Удалить пользователя</label>
+                <select id="deleteUserSelect"></select>
+                <button onclick="deleteUser()" class="danger" style="margin-top: 10px; width: 100%;">Удалить пользователя</button>
+            </div>
+        </div>
+
+        <!-- Центральная колонка: Задачи -->
+        <div class="card">
+            <h2>📝 Задачи</h2>
+
+            <div class="form-group">
+                <label>👤 Выберите пользователя</label>
+                <select id="taskUserSelect" onchange="loadUserTasks()">
+                    <option value="">-- Выберите пользователя --</option>
+                </select>
+            </div>
+
+            <div id="tasksContainer">
+                <div class="loading">Выберите пользователя</div>
+            </div>
+
+            <div class="form-group">
+                <label>➕ Создать задачу</label>
+                <input type="text" id="taskTitle" placeholder="Название задачи">
+                <select id="taskStatus">
+                    <option value="PENDING">В ожидании</option>
+                    <option value="DONE">Выполнено</option>
+                </select>
+                <button onclick="createTask()" style="margin-top: 10px; width: 100%;">Создать задачу</button>
+            </div>
+        </div>
+
+        <!-- Правая колонка: Управление и результат -->
+        <div class="card">
+            <h2>⚙️ Управление задачами</h2>
+
+            <div class="form-group">
+                <label>✏️ Обновить задачу</label>
+                <select id="updateTaskSelect"></select>
+                <input type="text" id="updateTaskTitle" placeholder="Новое название">
+                <select id="updateTaskStatus">
+                    <option value="PENDING">В ожидании</option>
+                    <option value="DONE">Выполнено</option>
+                </select>
+                <button onclick="updateTask()" class="warning" style="margin-top: 10px; width: 100%;">Обновить задачу</button>
+            </div>
+
+            <div class="form-group">
+                <label>🗑️ Удалить задачу</label>
+                <select id="deleteTaskSelect"></select>
+                <button onclick="deleteTask()" class="danger" style="margin-top: 10px; width: 100%;">Удалить задачу</button>
+            </div>
+
+            <div id="result" class="result" style="display: none;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = 'http://localhost:8080';
+    let currentUsers = [];
+    let currentTasks = [];
+    let selectedUserId = null;
+
+    function showResult(message, isError = false) {
+        const resultDiv = document.getElementById('result');
+        resultDiv.textContent = message;
+        resultDiv.className = 'result ' + (isError ? 'error' : 'success');
+        resultDiv.style.display = 'block';
+        setTimeout(() => {
+            resultDiv.style.display = 'none';
+        }, 3000);
+    }
+
+    async function loadUsers() {
+        try {
+            const response = await fetch(API + '/users');
+            currentUsers = await response.json();
+            updateUserUI();
+            return currentUsers;
+        } catch (error) {
+            showResult('Ошибка загрузки пользователей: ' + error.message, true);
+            return [];
+        }
+    }
+
+    function updateUserUI() {
+        // Обновляем список пользователей (для отображения)
+        const userListDiv = document.getElementById('userList');
+        if (currentUsers.length === 0) {
+            userListDiv.innerHTML = '<div class="loading">Нет пользователей</div>';
+        } else {
+            userListDiv.innerHTML = currentUsers.map(user => `
+                    <div class="user-item" onclick="selectUser(${user.id})">
+                        <strong>${escapeHtml(user.name)}</strong>
+                        <span class="badge">ID: ${user.id}</span>
+                        <small>${escapeHtml(user.email)}</small>
+                    </div>
+                `).join('');
+        }
+
+        // Обновляем select для удаления пользователя
+        const deleteSelect = document.getElementById('deleteUserSelect');
+        deleteSelect.innerHTML = '<option value="">-- Выберите пользователя --</option>' +
+            currentUsers.map(user => `<option value="${user.id}">${escapeHtml(user.name)} (ID: ${user.id})</option>`).join('');
+
+        // Обновляем select для выбора пользователя в задачах
+        const taskSelect = document.getElementById('taskUserSelect');
+        taskSelect.innerHTML = '<option value="">-- Выберите пользователя --</option>' +
+            currentUsers.map(user => `<option value="${user.id}">${escapeHtml(user.name)} (ID: ${user.id})</option>`).join('');
+    }
+
+    function selectUser(userId) {
+        selectedUserId = userId;
+        document.getElementById('taskUserSelect').value = userId;
+        loadUserTasks();
+
+        // Визуальное выделение
+        document.querySelectorAll('.user-item').forEach(el => {
+            el.classList.remove('selected');
+        });
+        event.target.closest('.user-item')?.classList.add('selected');
+    }
+
+    async function loadUserTasks() {
+        const userId = document.getElementById('taskUserSelect').value;
+        if (!userId) {
+            document.getElementById('tasksContainer').innerHTML = '<div class="loading">Выберите пользователя</div>';
+            return;
+        }
+
+        try {
+            const response = await fetch(API + '/users/' + userId + '/tasks');
+            currentTasks = await response.json();
+
+            const tasksContainer = document.getElementById('tasksContainer');
+            if (currentTasks.length === 0) {
+                tasksContainer.innerHTML = '<div class="loading">У пользователя нет задач</div>';
+            } else {
+                tasksContainer.innerHTML = currentTasks.map(task => `
+                        <div class="task-item">
+                            <div>
+                                <strong>${escapeHtml(task.title)}</strong>
+                                <span class="task-status status-${task.status === 'DONE' ? 'done' : 'pending'}">${task.status}</span>
+                            </div>
+                            <small>ID: ${task.id}</small>
+                        </div>
+                    `).join('');
+            }
+
+            // Обновляем select для обновления/удаления задач
+            updateTaskSelects();
+        } catch (error) {
+            showResult('Ошибка загрузки задач: ' + error.message, true);
+        }
+    }
+
+    function updateTaskSelects() {
+        const updateSelect = document.getElementById('updateTaskSelect');
+        const deleteSelect = document.getElementById('deleteTaskSelect');
+
+        const options = currentTasks.map(task =>
+            `<option value="${task.id}">${escapeHtml(task.title)} (ID: ${task.id}, ${task.status})</option>`
+        ).join('');
+
+        updateSelect.innerHTML = '<option value="">-- Выберите задачу --</option>' + options;
+        deleteSelect.innerHTML = '<option value="">-- Выберите задачу --</option>' + options;
+
+        // При выборе задачи для обновления заполняем поля
+        updateSelect.onchange = () => {
+            const selectedTask = currentTasks.find(t => t.id == updateSelect.value);
+            if (selectedTask) {
+                document.getElementById('updateTaskTitle').value = selectedTask.title;
+                document.getElementById('updateTaskStatus').value = selectedTask.status;
+            }
+        };
+    }
+
+    async function createUser() {
+        const name = document.getElementById('userName').value.trim();
+        const email = document.getElementById('userEmail').value.trim();
+
+        if (!name || !email) {
+            showResult('Заполните имя и email', true);
+            return;
+        }
+
+        try {
+            const response = await fetch(API + '/users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email })
+            });
+            const result = await response.json();
+
+            if (result.status === 'created') {
+                showResult('✅ Пользователь создан: ' + name);
+                document.getElementById('userName').value = '';
+                document.getElementById('userEmail').value = '';
+                await loadUsers();
+            } else {
+                showResult('❌ Ошибка: ' + JSON.stringify(result), true);
+            }
+        } catch (error) {
+            showResult('Ошибка: ' + error.message, true);
+        }
+    }
+
+    async function deleteUser() {
+        const userId = document.getElementById('deleteUserSelect').value;
+        if (!userId) {
+            showResult('Выберите пользователя для удаления', true);
+            return;
+        }
+
+        if (!confirm('Удалить пользователя? Все его задачи тоже будут удалены!')) return;
+
+        try {
+            // Сначала удаляем все задачи пользователя
+            const tasksResponse = await fetch(API + '/users/' + userId + '/tasks');
+            const tasks = await tasksResponse.json();
+            for (const task of tasks) {
+                await fetch(API + '/tasks/' + task.id, { method: 'DELETE' });
+            }
+
+            showResult('✅ Пользователь и его задачи удалены');
+            await loadUsers();
+
+            // Очищаем задачи
+            document.getElementById('tasksContainer').innerHTML = '<div class="loading">Выберите пользователя</div>';
+            currentTasks = [];
+        } catch (error) {
+            showResult('Ошибка: ' + error.message, true);
+        }
+    }
+
+    async function createTask() {
+        const userId = document.getElementById('taskUserSelect').value;
+        const title = document.getElementById('taskTitle').value.trim();
+        const status = document.getElementById('taskStatus').value;
+
+        if (!userId) {
+            showResult('Выберите пользователя', true);
+            return;
+        }
+        if (!title) {
+            showResult('Введите название задачи', true);
+            return;
+        }
+
+        try {
+            const response = await fetch(API + '/tasks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, status, userId: parseInt(userId) })
+            });
+            const result = await response.json();
+
+            if (result.status === 'created') {
+                showResult('✅ Задача создана: ' + title);
+                document.getElementById('taskTitle').value = '';
+                await loadUserTasks();
+            } else {
+                showResult('❌ Ошибка: ' + JSON.stringify(result), true);
+            }
+        } catch (error) {
+            showResult('Ошибка: ' + error.message, true);
+        }
+    }
+
+    async function updateTask() {
+        const taskId = document.getElementById('updateTaskSelect').value;
+        const title = document.getElementById('updateTaskTitle').value.trim();
+        const status = document.getElementById('updateTaskStatus').value;
+
+        if (!taskId) {
+            showResult('Выберите задачу', true);
+            return;
+        }
+        if (!title) {
+            showResult('Введите название задачи', true);
+            return;
+        }
+
+        try {
+            const response = await fetch(API + '/tasks/' + taskId, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, status })
+            });
+            const result = await response.json();
+
+            if (result.status === 'updated') {
+                showResult('✅ Задача обновлена');
+                await loadUserTasks();
+            } else {
+                showResult('❌ Ошибка: ' + JSON.stringify(result), true);
+            }
+        } catch (error) {
+            showResult('Ошибка: ' + error.message, true);
+        }
+    }
+
+    async function deleteTask() {
+        const taskId = document.getElementById('deleteTaskSelect').value;
+        if (!taskId) {
+            showResult('Выберите задачу', true);
+            return;
+        }
+
+        if (!confirm('Удалить задачу?')) return;
+
+        try {
+            const response = await fetch(API + '/tasks/' + taskId, {
+                method: 'DELETE'
+            });
+            const result = await response.json();
+
+            if (result.status === 'deleted') {
+                showResult('✅ Задача удалена');
+                await loadUserTasks();
+            } else {
+                showResult('❌ Ошибка: ' + JSON.stringify(result), true);
+            }
+        } catch (error) {
+            showResult('Ошибка: ' + error.message, true);
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // Инициализация
+    loadUsers();
+
+    // Обновляем задачи при смене пользователя
+    document.getElementById('taskUserSelect').onchange = loadUserTasks;
+</script>
+</body>
+</html>
